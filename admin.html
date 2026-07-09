@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin · ORIGEM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a href="index.html" class="logo">ORIGEM</a>
+    <nav class="topnav">
+      <a href="catalog.html">iPhone</a>
+      <span class="topnav-static">Suporte</span>
+    </nav>
+    <span style="width:19px;"></span>
+  </div>
+</header>
+
+<main>
+  <div id="login-box" class="admin-login-box">
+    <h1>Área administrativa</h1>
+    <p>Acesso restrito para editar o catálogo.</p>
+    <input type="password" id="pw" placeholder="Senha de administrador">
+    <p id="login-error" class="admin-error" style="display:none;">Senha incorreta.</p>
+    <button class="btn-dark" style="width:100%; margin-top:8px;" onclick="tryLogin()">Entrar</button>
+    <p class="admin-hint">
+      Senha de demonstração: <code>origem2026</code> (definida em <code>admin/index.html</code>, procure por <code>ADMIN_PASSWORD</code>).<br><br>
+      <b>Importante:</b> como este é um site 100% estático (sem servidor), essa senha fica visível para qualquer pessoa que abrir o código-fonte da página — ela só evita acesso casual, não é segurança real. Não é possível ter autenticação de verdade sem um backend.
+    </p>
+  </div>
+
+  <div id="admin-panel" class="admin-page" style="display:none;">
+    <div class="admin-head">
+      <h1>Produtos</h1>
+      <button class="btn-accent-solid" onclick="startNew()">+ Novo produto</button>
+    </div>
+    <p class="admin-note">
+      As alterações feitas aqui existem só neste navegador, nesta aba. Para que os clientes vejam o catálogo atualizado, clique em <b>"Baixar products.js atualizado"</b> no fim da página, substitua o arquivo <code>products.js</code> no seu repositório do GitHub, e o Netlify republica sozinho em cerca de 1 minuto.
+    </p>
+
+    <div id="form-area"></div>
+    <div id="product-list"></div>
+
+    <div class="form-actions" style="margin-top:32px; border-top:1px solid var(--line); padding-top:24px;">
+      <button class="btn-dark" onclick="exportProducts()">Baixar products.js atualizado</button>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>&copy; 2026 ORIGEM. Revenda autorizada de produtos originais.</span>
+    <span>Não afiliada à Apple Inc.</span>
+  </div>
+</footer>
+
+<script src="products.js"></script>
+<script src="store.js"></script>
+<script>
+  const ADMIN_PASSWORD = 'origem2026';
+
+  function tryLogin() {
+    const pw = document.getElementById('pw').value;
+    if (pw === ADMIN_PASSWORD) {
+      sessionStorage.setItem('origem_admin', '1');
+      showPanel();
+    } else {
+      document.getElementById('login-error').style.display = 'block';
+    }
+  }
+
+  function showPanel() {
+    document.getElementById('login-box').style.display = 'none';
+    document.getElementById('admin-panel').style.display = 'block';
+    renderList();
+  }
+
+  if (sessionStorage.getItem('origem_admin') === '1') showPanel();
+
+  // Cópia de trabalho em memória (não é salva automaticamente em lugar nenhum)
+  let products = JSON.parse(JSON.stringify(getProducts()));
+  let editingIndex = null;
+
+  function renderList() {
+    const list = document.getElementById('product-list');
+    if (products.length === 0) {
+      list.innerHTML = '<p class="cart-empty">Nenhum produto cadastrado.</p>';
+      return;
+    }
+    list.innerHTML = products.map(function (p, i) {
+      return '<div class="admin-row">' +
+        '<div class="phone-glyph">' + glyphHTML(54, p.colors[0] ? p.colors[0].hex : '#1c1c1e') + '</div>' +
+        '<div class="admin-row-info">' +
+          '<p class="admin-row-name">' + p.name + '</p>' +
+          '<p class="admin-row-meta">' + p.tag + ' &middot; ' + formatBRL(p.basePrice) + ' &middot; ' + p.colors.length + ' cores &middot; ' + p.storages.length + ' versões</p>' +
+        '</div>' +
+        '<button class="admin-action edit" onclick="startEdit(' + i + ')">Editar</button>' +
+        '<button class="admin-action danger" onclick="deleteProduct(' + i + ')">Excluir</button>' +
+      '</div>';
+    }).join('');
+  }
+
+  function deleteProduct(i) {
+    if (!confirm('Excluir "' + products[i].name + '"?')) return;
+    products.splice(i, 1);
+    renderList();
+  }
+
+  function startNew() {
+    editingIndex = null;
+    renderForm({ id: '', name: '', tag: '', basePrice: '', colors: [{ name: '', hex: '#1c1c1e' }], storages: [{ gb: '', delta: 0 }], specs: [''] });
+  }
+
+  function startEdit(i) {
+    editingIndex = i;
+    renderForm(JSON.parse(JSON.stringify(products[i])));
+  }
+
+  function renderForm(p) {
+    const area = document.getElementById('form-area');
+    area.innerHTML =
+      '<div class="form-card">' +
+        '<p class="form-card-title">' + (editingIndex !== null ? 'Editar produto' : 'Novo produto') + '</p>' +
+        '<div class="form-row-2">' +
+          '<input type="text" id="f-name" placeholder="Nome (ex: iPhone 18 Pro)" value="' + p.name + '">' +
+          '<input type="number" id="f-price" placeholder="Preço base (R$)" value="' + p.basePrice + '">' +
+        '</div>' +
+        '<input type="text" id="f-tag" placeholder="Frase curta (ex: O topo da linha)" value="' + p.tag + '">' +
+        '<p class="form-label">Cores</p>' +
+        '<div id="f-colors"></div>' +
+        '<button type="button" class="add-link" onclick="addRow(\'colors\')">+ Adicionar cor</button>' +
+        '<p class="form-label">Armazenamento</p>' +
+        '<div id="f-storages"></div>' +
+        '<button type="button" class="add-link" onclick="addRow(\'storages\')">+ Adicionar opção</button>' +
+        '<p class="form-label">Especificações</p>' +
+        '<div id="f-specs"></div>' +
+        '<button type="button" class="add-link" onclick="addRow(\'specs\')">+ Adicionar especificação</button>' +
+        '<div class="form-actions">' +
+          '<button class="btn-dark" onclick="saveForm()">Salvar produto</button>' +
+          '<button class="btn-outline" onclick="cancelForm()">Cancelar</button>' +
+        '</div>' +
+      '</div>';
+
+    window._formState = p;
+    renderColorRows();
+    renderStorageRows();
+    renderSpecRows();
+  }
+
+  function renderColorRows() {
+    document.getElementById('f-colors').innerHTML = window._formState.colors.map(function (c, i) {
+      return '<div class="dyn-row">' +
+        '<input type="text" placeholder="Nome da cor" value="' + c.name + '" onchange="window._formState.colors[' + i + '].name=this.value">' +
+        '<input type="color" value="' + c.hex + '" onchange="window._formState.colors[' + i + '].hex=this.value">' +
+        '<button type="button" class="dyn-remove" onclick="removeRow(\'colors\',' + i + ')">&times;</button>' +
+      '</div>';
+    }).join('');
+  }
+  function renderStorageRows() {
+    document.getElementById('f-storages').innerHTML = window._formState.storages.map(function (s, i) {
+      return '<div class="dyn-row">' +
+        '<input type="text" placeholder="Capacidade (ex: 256GB)" value="' + s.gb + '" onchange="window._formState.storages[' + i + '].gb=this.value">' +
+        '<input type="number" placeholder="Acréscimo R$" value="' + s.delta + '" style="width:130px;" onchange="window._formState.storages[' + i + '].delta=Number(this.value)">' +
+        '<button type="button" class="dyn-remove" onclick="removeRow(\'storages\',' + i + ')">&times;</button>' +
+      '</div>';
+    }).join('');
+  }
+  function renderSpecRows() {
+    document.getElementById('f-specs').innerHTML = window._formState.specs.map(function (s, i) {
+      return '<div class="dyn-row">' +
+        '<input type="text" placeholder="Ex: Chip A19 Pro" value="' + s + '" style="flex:1;" onchange="window._formState.specs[' + i + ']=this.value">' +
+        '<button type="button" class="dyn-remove" onclick="removeRow(\'specs\',' + i + ')">&times;</button>' +
+      '</div>';
+    }).join('');
+  }
+
+  function addRow(key) {
+    if (key === 'colors') window._formState.colors.push({ name: '', hex: '#1c1c1e' });
+    if (key === 'storages') window._formState.storages.push({ gb: '', delta: 0 });
+    if (key === 'specs') window._formState.specs.push('');
+    if (key === 'colors') renderColorRows();
+    if (key === 'storages') renderStorageRows();
+    if (key === 'specs') renderSpecRows();
+  }
+  function removeRow(key, i) {
+    window._formState[key].splice(i, 1);
+    if (key === 'colors') renderColorRows();
+    if (key === 'storages') renderStorageRows();
+    if (key === 'specs') renderSpecRows();
+  }
+
+  function slugify(text) {
+    return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'produto';
+  }
+
+  function saveForm() {
+    const name = document.getElementById('f-name').value.trim();
+    if (!name) { alert('O nome do produto é obrigatório.'); return; }
+
+    const data = {
+      id: window._formState.id || slugify(name),
+      name: name,
+      tag: document.getElementById('f-tag').value.trim(),
+      basePrice: Number(document.getElementById('f-price').value) || 0,
+      colors: window._formState.colors.filter(function (c) { return c.name.trim(); }),
+      storages: window._formState.storages.filter(function (s) { return String(s.gb).trim(); }),
+      specs: window._formState.specs.filter(function (s) { return s.trim(); })
+    };
+
+    if (editingIndex !== null) {
+      products[editingIndex] = data;
+    } else {
+      products.push(data);
+    }
+    cancelForm();
+    renderList();
+  }
+
+  function cancelForm() {
+    document.getElementById('form-area').innerHTML = '';
+    editingIndex = null;
+  }
+
+  function exportProducts() {
+    const header = "// ============================================================\n" +
+      "// CATÁLOGO DE PRODUTOS — gerado pelo painel /admin em " + new Date().toLocaleString('pt-BR') + "\n" +
+      "// Substitua o arquivo products.js do seu repositório por este\n" +
+      "// conteúdo e faça commit + push para o Netlify republicar.\n" +
+      "// ============================================================\n\n";
+    const body = "window.ORIGEM_PRODUCTS = " + JSON.stringify(products, null, 2) + ";\n";
+    const blob = new Blob([header + body], { type: 'text/javascript' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'products.js';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+</script>
+</body>
+</html>

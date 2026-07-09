@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Finalizar compra · ORIGEM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a href="index.html" class="logo">ORIGEM</a>
+    <nav class="topnav">
+      <a href="catalog.html">iPhone</a>
+      <span class="topnav-static">Suporte</span>
+    </nav>
+    <a href="cart.html" class="cart-icon" aria-label="Sacola">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#161618" stroke-width="1.6"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+      <span class="cart-badge" id="cart-badge" style="display:none;">0</span>
+    </a>
+  </div>
+</header>
+
+<main>
+  <div class="checkout-page">
+    <h1>Finalizar compra</h1>
+    <div id="empty-msg" style="display:none;">
+      <p class="cart-empty">Sua sacola está vazia. <a href="catalog.html" class="link-accent">Ver produtos</a></p>
+    </div>
+
+    <!-- Formulário conectado ao Netlify Forms: os pedidos chegam no
+         painel do Netlify (Site > Forms) e podem ser configurados
+         para notificar por e-mail. Não processa pagamento. -->
+    <form id="checkout-form" class="checkout-grid" name="pedido" method="POST" data-netlify="true" netlify-honeypot="bot-field" action="order-success.html">
+      <input type="hidden" name="form-name" value="pedido">
+      <p style="display:none;"><label>Não preencha: <input name="bot-field"></label></p>
+
+      <div>
+        <p class="pd-label">Dados de entrega</p>
+        <input type="text" name="nome" placeholder="Nome completo" required>
+        <input type="email" name="email" placeholder="E-mail" required>
+        <input type="text" name="cep" placeholder="CEP" required>
+        <input type="text" name="endereco" placeholder="Endereço" required>
+        <input type="text" name="cidade" placeholder="Cidade" required>
+
+        <p class="pd-label" style="margin-top:24px;">Pagamento</p>
+        <div class="payment-options" id="payment-options">
+          <label class="payment-chip selected"><input type="radio" name="pagamento" value="pix" checked style="display:none;">Pix</label>
+          <label class="payment-chip"><input type="radio" name="pagamento" value="cartao" style="display:none;">Cartão</label>
+          <label class="payment-chip"><input type="radio" name="pagamento" value="boleto" style="display:none;">Boleto</label>
+        </div>
+        <input type="hidden" name="itens_pedido" id="itens_pedido">
+        <input type="hidden" name="total_pedido" id="total_pedido">
+        <p class="checkout-note">
+          Este site ainda não está conectado a um gateway de pagamento real (ex: Mercado Pago, Pagar.me). O pedido é registrado no painel do Netlify, mas a cobrança precisa ser configurada à parte.
+        </p>
+      </div>
+
+      <div>
+        <div class="order-summary">
+          <p class="order-summary-title">Resumo do pedido</p>
+          <div id="checkout-summary"></div>
+          <div class="order-summary-total"><span>Total</span><span id="checkout-total"></span></div>
+        </div>
+        <button type="submit" class="btn-primary btn-accent" style="margin-top:16px; border:none;">Confirmar pedido</button>
+      </div>
+    </form>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>&copy; 2026 ORIGEM. Revenda autorizada de produtos originais.</span>
+    <span>Não afiliada à Apple Inc.</span>
+  </div>
+</footer>
+
+<script src="products.js"></script>
+<script src="store.js"></script>
+<script>
+  const cart = getCart();
+  const form = document.getElementById('checkout-form');
+
+  if (cart.length === 0) {
+    form.style.display = 'none';
+    document.getElementById('empty-msg').style.display = 'block';
+  } else {
+    document.getElementById('checkout-summary').innerHTML = cart.map(function (item) {
+      return '<div class="order-summary-row"><span>' + item.name + ' (' + item.storage + ') x' + item.qty + '</span><span>' + formatBRL(item.price * item.qty) + '</span></div>';
+    }).join('');
+    document.getElementById('checkout-total').textContent = formatBRL(cartTotal());
+
+    document.querySelectorAll('#payment-options .payment-chip').forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        document.querySelectorAll('#payment-options .payment-chip').forEach(function (c) { c.classList.remove('selected'); });
+        chip.classList.add('selected');
+      });
+    });
+
+    form.addEventListener('submit', function () {
+      document.getElementById('itens_pedido').value = cart.map(function (i) {
+        return i.name + ' (' + i.color + ', ' + i.storage + ') x' + i.qty;
+      }).join(' | ');
+      document.getElementById('total_pedido').value = formatBRL(cartTotal());
+      clearCart();
+      // o navegador segue com o envio normal do formulário para o Netlify Forms
+    });
+  }
+</script>
+</body>
+</html>

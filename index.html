@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ORIGEM — iPhone original, direto ao ponto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a href="index.html" class="logo">ORIGEM</a>
+    <nav class="topnav">
+      <a href="catalog.html">iPhone</a>
+      <span class="topnav-static">Suporte</span>
+    </nav>
+    <a href="cart.html" class="cart-icon" aria-label="Sacola">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#161618" stroke-width="1.6"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+      <span class="cart-badge" id="cart-badge" style="display:none;">0</span>
+    </a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="eyebrow">Produtos Apple 100% originais</p>
+    <h1>A linha iPhone.<br>Sem enrolação.</h1>
+    <p class="subhead">Nota fiscal, garantia Apple e procedência verificada em cada aparelho que vendemos.</p>
+  </section>
+
+  <div class="hero-glyph">
+    <div class="phone-glyph" style="--phone-color:#c4622f;" id="hero-glyph"></div>
+  </div>
+
+  <section class="features">
+    <div class="feature"><h3>Originais, sempre</h3><p>Todo aparelho é lacrado de fábrica, com IMEI verificável.</p></div>
+    <div class="feature"><h3>Envio rastreado</h3><p>Do estoque até sua porta, com rastreio em tempo real.</p></div>
+    <div class="feature"><h3>7 dias para trocar</h3><p>Direito de arrependimento sem burocracia.</p></div>
+  </section>
+
+  <section class="product-section">
+    <div class="section-head">
+      <h2>Escolha o seu</h2>
+      <a href="catalog.html" class="link-accent">Ver linha completa &rarr;</a>
+    </div>
+    <div class="product-grid" id="home-grid"></div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>&copy; 2026 ORIGEM. Revenda autorizada de produtos originais.</span>
+    <span>Não afiliada à Apple Inc.</span>
+  </div>
+</footer>
+
+<script src="products.js"></script>
+<script src="store.js"></script>
+<script>
+  document.getElementById('hero-glyph').innerHTML = glyphHTML(320, getProducts()[3] ? getProducts()[3].colors[0].hex : '#c4622f');
+
+  const grid = document.getElementById('home-grid');
+  const products = getProducts();
+  if (products.length === 0) {
+    grid.innerHTML = '<p class="cart-empty">Nenhum produto cadastrado ainda.</p>';
+  } else {
+    grid.innerHTML = products.map(function (p) {
+      return '<a class="product-card" href="product.html?id=' + encodeURIComponent(p.id) + '">' +
+        '<div class="product-card-glyph"><div class="phone-glyph">' + glyphHTML(190, p.colors[0].hex) + '</div></div>' +
+        '<p class="product-card-name">' + p.name + '</p>' +
+        '<p class="product-card-tag">' + p.tag + '</p>' +
+        '<p class="product-card-price">A partir de <b>' + formatBRL(p.basePrice) + '</b></p>' +
+        '</a>';
+    }).join('');
+  }
+</script>
+</body>
+</html>
